@@ -1,3 +1,14 @@
+DVS WORKSPACE — VERSIONE 26.5
+
+Rifinitura grafica (nuovo file css/app-refresh.css): superfici più piatte, barra colore per tipo
+(Mac, Hardware, Avid, Plugin), testi più leggibili. Sale su desktop in formato compatto: una riga per sala.
+Pannello di selezione Mac/Hardware/Avid/Plugin: sezioni Assegnato ora, In magazzino e Già assegnati
+ad altre sale; ricerca per codice, modello o seriale; voce di rimozione in fondo.
+Tutti gli elementi restano selezionabili come prima; assegnazioni, conferme, Trial e plugin multipli invariati.
+Modificato in app.js solo il modo in cui viene costruito l'elenco del pannello (assignmentSheet).
+Nessuna migrazione SQL. Pubblicare tutti i file.
+Per tornare all'aspetto precedente: togliere il link a css/app-refresh.css in index.html.
+
 DVS WORKSPACE — VERSIONE 26.3
 
 Esteso ai plugin mensili e annuali il rinnovo automatico di 30 giorni.
