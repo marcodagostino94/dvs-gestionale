@@ -6,8 +6,8 @@ import { loadAll, saveRow, removeRow, archiveRow, assignResource, assignPlugin, 
 import { esc, fmtDate, numSort, licenseStatus, effectiveExpiry, autoRenews, renewalToday, cycleLabel, todayISO } from './utils.js';
 
 const APP_NAME='DVS Workspace';
-const APP_VERSION='26.6';
-const APP_RELEASE='Workspace v26.6 · 12/2026';
+const APP_VERSION='26.3';
+const APP_RELEASE='Workspace v26.3 · 11/2026';
 const DATABASE_SCHEMA='4.3.1 + V19.1 allegati + V23 licenze e Trial sul Mac + V25 Compatibilità';
 
 const VAPID_PUBLIC_KEY='BLidTsO_r-SgpMHvPD0KC3jv39ZHLcdOfoTAR0IHDemM1dTQrLUM7WoUCA8FwfxXlCmA_KV4rnEXdBqlCXixNJc';
@@ -1248,17 +1248,6 @@ function summaryLevel(room){
 }
 
 // V23.6: display-only summaries inside the existing room resource buttons.
-function cycleTrack(item){
-  if(!item || item.is_trial)return '';
-  const {days,date,level}=licenseStatus(item);
-  if(days===null)return '';
-  const span=(Date.parse(date)-Date.parse(item.activation_date))/86400000;
-  // After the initial subscription, automatic extensions last 30 days.
-  const duration=date!==item.expiry_date?30:span>0?span:item.billing_cycle==='annual'?365:30;
-  const percent=Math.max(0,Math.min(100,100*(1-days/duration))).toFixed(2);
-  return `<span class="cycle-track ${level}" aria-hidden="true"><b style="width:${percent}%"></b></span>`;
-}
-
 function compactExpiryDays(date){
   if(!date)return '';
   const match=String(date).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1279,12 +1268,12 @@ function compactRoomResource(kind,item,station=null){
     if(item){
       const ultimate=item.avid_type==='Ultimate';
       const cycle={annual:'ANNUALE',monthly:'MENSILE',perpetual:'PERPETUA'}[item.billing_cycle]||cycleLabel(item.billing_cycle);
-      return wrap(`${id(item.code)}<span class="badges compact-avid-badges"><span class="badge ${ultimate?'ultimate':'singolo'}">${ultimate?'ULTIMATE':'SINGOLO'}</span><span class="badge ${esc(item.billing_cycle||'')}">${esc(cycle)}</span></span><span class="compact-system-id">${esc(item.system_id||'—')}</span>${autoRenews(item)?`<span class="compact-expiry">${esc(expiryLabel(item))}</span>`:expiry(item.expiry_date,true)}${cycleTrack(item)}`);
+      return wrap(`${id(item.code)}<span class="badges compact-avid-badges"><span class="badge ${ultimate?'ultimate':'singolo'}">${ultimate?'ULTIMATE':'SINGOLO'}</span><span class="badge ${esc(item.billing_cycle||'')}">${esc(cycle)}</span></span><span class="compact-system-id">${esc(item.system_id||'—')}</span>${autoRenews(item)?`<span class="compact-expiry">${esc(expiryLabel(item))}</span>`:expiry(item.expiry_date,true)}`);
     }
     if(station?.avid_trial_status&&station.avid_trial_status!=='none')return wrap(`${id('TRIAL')}${expiry(station.avid_trial_expiry,true)}${station.avid_trial_status==='pending'?'<span class="badge trial-pending">DA ATT.</span>':''}`);
     return wrap('<span class="compact-empty">Non assegnato</span>');
   }
-  if(kind==='plugins')return wrap(item.length?item.map(plugin=>`<span class="compact-plugin">${id(plugin.code||plugin.plugin_type)}${autoRenews(plugin)?`<span class="compact-expiry">${esc(expiryLabel(plugin))}</span>`:expiry(plugin.expiry_date)}${cycleTrack(plugin)}</span>`).join(''):'<span class="compact-empty">Non assegnato</span>');
+  if(kind==='plugins')return wrap(item.length?item.map(plugin=>`<span class="compact-plugin">${id(plugin.code||plugin.plugin_type)}${autoRenews(plugin)?`<span class="compact-expiry">${esc(expiryLabel(plugin))}</span>`:expiry(plugin.expiry_date)}</span>`).join(''):'<span class="compact-empty">Non assegnato</span>');
   return '';
 }
 
@@ -1385,7 +1374,7 @@ function rooms(){
                         <div class="resource-title-row"><small>AVID</small><span class="resource-expiry ${avidLevel}">${avidState.kind==='license'?esc(expiryLabel(avid)):avidState.kind==='trial'?esc(avidState.status.text):''}</span></div>
                         <div class="resource-code-row"><strong>${avidState.kind==='license'?esc(avid.code):avidState.kind.startsWith('trial')?'TRIAL':'—'}</strong>${avidState.kind==='license'?`<div class="badges"><span class="badge ${avid.avid_type==='Ultimate'?'ultimate':'singolo'}">${esc(avid.avid_type.toUpperCase())}</span><span class="badge ${avid.billing_cycle}">${cycleLabel(avid.billing_cycle)}</span></div>`:''}</div>
                         ${avidState.kind==='license'
-                          ? `<span class="resource-id"><small>SYSTEM ID</small><strong>${esc(avid.system_id||'—')}</strong></span>${smartNote(avid.notes)}${cycleTrack(avid)}`
+                          ? `<span class="resource-id"><small>SYSTEM ID</small><strong>${esc(avid.system_id||'—')}</strong></span>${smartNote(avid.notes)}`
                           : avidState.kind==='trial-pending'
                             ? '<div class="badges"><span class="badge trial-pending">TRIAL DA ATTIVARE</span></div>'
                             : avidState.kind==='trial'
@@ -1404,7 +1393,7 @@ function rooms(){
                             <div class="resource-code-row"><strong>${esc(plugin.code||'—')}</strong><div class="badges"><span class="badge ${plugin.billing_cycle}">${cycleLabel(plugin.billing_cycle)}</span></div></div>
                             <span class="plugin-product-name">${esc(plugin.plugin_type||'—')}</span>
                             <span class="resource-id"><small>SERIALE</small><strong>${esc(plugin.plugin_serial||'—')}</strong></span>
-                            ${smartNote(plugin.notes)}${cycleTrack(plugin)}
+                            ${smartNote(plugin.notes)}
                           </div>`;
                         }).join(''):'<span>Non assegnato</span>'}
                         <i class="summary-edit-hint">Modifica</i>
@@ -2462,30 +2451,21 @@ function assignmentSheet(kind,stationId){
     : [kind==='computer'?station.computer_id:kind==='hardware'?station.hardware_id:station.avid_license_id].filter(Boolean);
   if((kind==='license'||kind==='plugin')&&!station.computer_id){showToast('Assegna prima un Mac alla postazione');return;}
 
-  const groups={cur:[],free:[],used:[]};
-  items.sort(numSort).forEach(x=>{
-    const used=kind==='plugin'?pluginStation(x.id):stationOf(kind==='license'?'license':kind,x.id);
-    const linkedMac=(kind==='license'||kind==='plugin')?state.data.computers.find(c=>c.id===x.computer_id):null;
-    const choiceTitle=kind==='license'
-      ? `${x.code} · ${x.avid_type||''} · System ID ${x.system_id||'—'}`
-      : `${x.code} · ${x.model||x.plugin_type||''}`;
-    const isCurrent=current.includes(x.id);
-    const isOther=!!(used&&used.id!==stationId);
-    const search=[x.code,x.model,x.variant,x.serial,x.system_id,x.plugin_serial,x.plugin_type,x.avid_type,x.os_version,used?stationLabel(used):''].filter(Boolean).join(' ');
-    const html=`<button class="choice ${isOther?'used':'free'} ${isCurrent?'selected':''}" data-choice="${x.id}" data-search="${esc(search)}">
+  openSheet(`<div class="modal-head"><h2>Seleziona ${kind==='computer'?'Computer':kind==='hardware'?'Hardware':kind==='plugin'?'Plugin':'Avid'}</h2><button class="close" data-close-sheet>×</button></div>
+    <button class="choice" data-choice="">Non assegnato</button>
+    ${kind==='license'?'<div class="choice-section-label">LICENZE AVID</div>':''}
+    ${items.sort(numSort).map(x=>{
+      const used=kind==='plugin'?pluginStation(x.id):stationOf(kind==='license'?'license':kind,x.id);
+      const linkedMac=(kind==='license'||kind==='plugin')?state.data.computers.find(c=>c.id===x.computer_id):null;
+      const choiceTitle=kind==='license'
+        ? `${x.code} · ${x.avid_type||''} · System ID ${x.system_id||'—'}`
+        : `${x.code} · ${x.model||x.plugin_type||''}`;
+      return `<button class="choice ${used&&used.id!==stationId?'used':'free'} ${current.includes(x.id)?'selected':''}" data-choice="${x.id}">
         <strong>${esc(choiceTitle)}</strong><br>
         <small>${used?esc(stationLabel(used)):linkedMac?`Associata a ${esc(linkedMac.code)} · Non assegnata`:'Disponibile'}</small>
         ${smartNote(x.notes)}
       </button>`;
-    (isCurrent?groups.cur:isOther?groups.used:groups.free).push(html);
-  });
-  const noneLabel=kind==='plugin'?'Rimuovi tutti i plugin':'Rimuovi dalla postazione';
-  openSheet(`<div class="modal-head"><h2>Seleziona ${kind==='computer'?'Computer':kind==='hardware'?'Hardware':kind==='plugin'?'Plugin':'Avid'}</h2><button class="close" data-close-sheet>×</button></div>
-    <input type="search" class="sheet-search" placeholder="Cerca per codice, modello o seriale…" autocomplete="off" aria-label="Cerca">
-    ${groups.cur.length?`<div class="choice-section-label">ASSEGNATO ORA</div>${groups.cur.join('')}`:''}
-    <div class="choice-section-label">IN MAGAZZINO · ${groups.free.length}</div>
-    ${groups.free.join('')||'<div class="sheet-empty">Nessun elemento disponibile</div>'}
-    ${groups.used.length?`<div class="choice-section-label">GIÀ ASSEGNATI AD ALTRE SALE · ${groups.used.length}</div>${groups.used.join('')}`:''}
+    }).join('')}
     ${kind==='license'?`
       <div class="choice-section-label">TRIAL</div>
       <button class="choice trial-choice trial-choice-pending ${station.avid_trial_status==='pending'?'selected':''}" data-trial="pending">
@@ -2493,16 +2473,7 @@ function assignmentSheet(kind,stationId){
       </button>
       <button class="choice trial-choice trial-choice-active ${station.avid_trial_status==='active'?'selected':''}" data-trial="active">
         <strong>Trial attiva</strong><br><small>${station.avid_trial_expiry?`Scadenza ${fmtDate(station.avid_trial_expiry)}`:'Inserisci la data di scadenza'}</small>
-      </button>`:''}
-    <button class="choice sheet-remove" data-choice="">${noneLabel}</button>`);
-  const sheetSearch=sheetBody.querySelector('.sheet-search');
-  if(sheetSearch)sheetSearch.addEventListener('input',()=>{
-    const t=sheetSearch.value.trim().toLowerCase();
-    sheetBody.querySelectorAll('.choice[data-choice]').forEach(b=>{
-      if(!b.dataset.choice)return;
-      b.style.display=!t||(b.dataset.search+' '+b.textContent).toLowerCase().includes(t)?'':'none';
-    });
-  });
+      </button>`:''}`);
 
   sheetBody.querySelectorAll('[data-choice]').forEach(button=>{
     button.onclick=async()=>{
@@ -2668,7 +2639,7 @@ function base64UrlToUint8Array(value){
 function pushSupported(){
   return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 }
-const SERVICE_WORKER_URL='./sw.js?v=26-6';
+const SERVICE_WORKER_URL='./sw.js?v=26-3';
 let serviceWorkerRegistrationPromise=null;
 async function ensureServiceWorkerRegistration(){
   if(!('serviceWorker' in navigator))throw new Error('Il Service Worker non è supportato da questo browser.');
