@@ -6,8 +6,8 @@ import { loadAll, saveRow, removeRow, archiveRow, assignResource, assignPlugin, 
 import { esc, fmtDate, numSort, licenseStatus, effectiveExpiry, autoRenews, renewalToday, cycleLabel, todayISO } from './utils.js';
 
 const APP_NAME='DVS Workspace';
-const APP_VERSION='26.3';
-const APP_RELEASE='Workspace v26.3 · 11/2026';
+const APP_VERSION='26.7';
+const APP_RELEASE='Workspace v26.7 · 11/2026';
 const DATABASE_SCHEMA='4.3.1 + V19.1 allegati + V23 licenze e Trial sul Mac + V25 Compatibilità';
 
 const VAPID_PUBLIC_KEY='BLidTsO_r-SgpMHvPD0KC3jv39ZHLcdOfoTAR0IHDemM1dTQrLUM7WoUCA8FwfxXlCmA_KV4rnEXdBqlCXixNJc';
@@ -2451,21 +2451,30 @@ function assignmentSheet(kind,stationId){
     : [kind==='computer'?station.computer_id:kind==='hardware'?station.hardware_id:station.avid_license_id].filter(Boolean);
   if((kind==='license'||kind==='plugin')&&!station.computer_id){showToast('Assegna prima un Mac alla postazione');return;}
 
-  openSheet(`<div class="modal-head"><h2>Seleziona ${kind==='computer'?'Computer':kind==='hardware'?'Hardware':kind==='plugin'?'Plugin':'Avid'}</h2><button class="close" data-close-sheet>×</button></div>
-    <button class="choice" data-choice="">Non assegnato</button>
-    ${kind==='license'?'<div class="choice-section-label">LICENZE AVID</div>':''}
-    ${items.sort(numSort).map(x=>{
-      const used=kind==='plugin'?pluginStation(x.id):stationOf(kind==='license'?'license':kind,x.id);
-      const linkedMac=(kind==='license'||kind==='plugin')?state.data.computers.find(c=>c.id===x.computer_id):null;
-      const choiceTitle=kind==='license'
-        ? `${x.code} · ${x.avid_type||''} · System ID ${x.system_id||'—'}`
-        : `${x.code} · ${x.model||x.plugin_type||''}`;
-      return `<button class="choice ${used&&used.id!==stationId?'used':'free'} ${current.includes(x.id)?'selected':''}" data-choice="${x.id}">
+  const groups={cur:[],free:[],used:[]};
+  items.sort(numSort).forEach(x=>{
+    const used=kind==='plugin'?pluginStation(x.id):stationOf(kind==='license'?'license':kind,x.id);
+    const linkedMac=(kind==='license'||kind==='plugin')?state.data.computers.find(c=>c.id===x.computer_id):null;
+    const choiceTitle=kind==='license'
+      ? `${x.code} · ${x.avid_type||''} · System ID ${x.system_id||'—'}`
+      : `${x.code} · ${x.model||x.plugin_type||''}`;
+    const isCurrent=current.includes(x.id);
+    const isOther=!!(used&&used.id!==stationId);
+    const search=[x.code,x.model,x.variant,x.serial,x.system_id,x.plugin_serial,x.plugin_type,x.avid_type,x.os_name,x.os_version,linkedMac?.code,used?stationLabel(used):''].filter(Boolean).join(' ');
+    const html=`<button class="choice ${isOther?'used':'free'} ${isCurrent?'selected':''}" data-choice="${x.id}" data-search="${esc(search)}">
         <strong>${esc(choiceTitle)}</strong><br>
         <small>${used?esc(stationLabel(used)):linkedMac?`Associata a ${esc(linkedMac.code)} · Non assegnata`:'Disponibile'}</small>
         ${smartNote(x.notes)}
       </button>`;
-    }).join('')}
+    (isCurrent?groups.cur:isOther?groups.used:groups.free).push(html);
+  });
+  const noneLabel=kind==='plugin'?'Rimuovi tutti i plugin':'Rimuovi dalla postazione';
+  openSheet(`<div class="modal-head"><h2>Seleziona ${kind==='computer'?'Computer':kind==='hardware'?'Hardware':kind==='plugin'?'Plugin':'Avid'}</h2><button class="close" data-close-sheet>×</button></div>
+    <div class="sheet-empty" hidden data-no-results>Nessun risultato</div><input type="search" class="sheet-search" placeholder="Cerca per codice, modello o seriale…" autocomplete="off" aria-label="Cerca">
+    ${groups.cur.length?`<div class="choice-section-label">ASSEGNATO ORA</div>${groups.cur.join('')}`:''}
+    <div class="choice-section-label">IN MAGAZZINO · ${groups.free.length}</div>
+    ${groups.free.join('')||'<div class="sheet-empty">Nessun elemento disponibile</div>'}
+    ${groups.used.length?`<div class="choice-section-label">GIÀ ASSEGNATI AD ALTRE SALE · ${groups.used.length}</div>${groups.used.join('')}`:''}
     ${kind==='license'?`
       <div class="choice-section-label">TRIAL</div>
       <button class="choice trial-choice trial-choice-pending ${station.avid_trial_status==='pending'?'selected':''}" data-trial="pending">
@@ -2473,7 +2482,28 @@ function assignmentSheet(kind,stationId){
       </button>
       <button class="choice trial-choice trial-choice-active ${station.avid_trial_status==='active'?'selected':''}" data-trial="active">
         <strong>Trial attiva</strong><br><small>${station.avid_trial_expiry?`Scadenza ${fmtDate(station.avid_trial_expiry)}`:'Inserisci la data di scadenza'}</small>
-      </button>`:''}`);
+      </button>`:''}
+    <button class="choice sheet-remove" data-choice="">${noneLabel}</button>`);
+  const sheetSearch=sheetBody.querySelector('.sheet-search');
+  sheetBody.scrollTop=0;
+  if(sheetSearch)sheetSearch.addEventListener('input',()=>{
+    const t=sheetSearch.value.trim().toLowerCase();
+    sheetBody.querySelectorAll('.choice[data-choice]').forEach(b=>{
+      if(!b.dataset.choice)return;
+      b.hidden=!!t&& !(b.dataset.search+' '+b.textContent).toLowerCase().includes(t);
+    });
+    sheetBody.querySelector('[data-no-results]').hidden=!t||!!sheetBody.querySelector('.choice[data-search]:not([hidden])');
+    sheetBody.querySelectorAll('.choice-section-label').forEach(label=>{
+      if(!label.dataset.title)label.dataset.title=label.textContent.split(' · ')[0];
+      if(label.dataset.title==='TRIAL')return;
+      let count=0;
+      for(let row=label.nextElementSibling;row?.hasAttribute('data-search');row=row.nextElementSibling)if(!row.hidden)count++;
+      label.hidden=!count&&(!!t||label.dataset.title!=='IN MAGAZZINO');
+      label.textContent=label.dataset.title+(label.dataset.title==='ASSEGNATO ORA'?'':' · '+count);
+    });
+    const empty=sheetBody.querySelector('.sheet-empty:not([data-no-results])');
+    if(empty)empty.hidden=!!t;
+  });
 
   sheetBody.querySelectorAll('[data-choice]').forEach(button=>{
     button.onclick=async()=>{
@@ -2639,7 +2669,7 @@ function base64UrlToUint8Array(value){
 function pushSupported(){
   return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 }
-const SERVICE_WORKER_URL='./sw.js?v=26-3';
+const SERVICE_WORKER_URL='./sw.js?v=26-7';
 let serviceWorkerRegistrationPromise=null;
 async function ensureServiceWorkerRegistration(){
   if(!('serviceWorker' in navigator))throw new Error('Il Service Worker non è supportato da questo browser.');

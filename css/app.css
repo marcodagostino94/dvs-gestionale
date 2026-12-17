@@ -1743,3 +1743,34 @@ html, body, body * { touch-action: pan-x pan-y; }
 .summary-plugins .summary-plugin{border-top:0;border-bottom:0;padding-top:0;padding-bottom:0;margin:0;display:flex;flex-direction:column;gap:7px;flex:1}
 .summary-plugins .summary-plugin+.summary-plugin{margin-top:12px}
 .summary-plugins .plugin-product-name{font-size:12px;color:var(--muted);line-height:1.35}
+
+/* 26.7 - solo selezione risorse */
+#sheet-body:has(.sheet-search){background:#16191e!important;box-shadow:-20px 0 60px rgba(0,0,0,.45)!important;border-color:rgba(255,255,255,.08)!important;backdrop-filter:none!important}
+#sheet-body:has(.sheet-search) .modal-head h2{font-size:20px}
+#sheet-body:has(.sheet-search) .sheet-search{width:100%;margin:12px 0 6px;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#1d2026;color:#fff;font-size:15px;outline:none}
+#sheet-body:has(.sheet-search) .choice{display:flex!important;align-items:center;gap:12px;margin:4px 0!important;padding:11px 14px!important;border-radius:12px!important;background:#1b1e24!important;border:1px solid rgba(255,255,255,.07)!important}
+#sheet-body:has(.sheet-search) .choice br{display:none}
+#sheet-body:has(.sheet-search) .choice strong{font-size:15px;font-weight:700}
+#sheet-body:has(.sheet-search) .choice small{margin-left:auto;font-size:12px;color:#a9aeb8}
+#sheet-body:has(.sheet-search) .choice::before{content:'';width:9px;height:9px;border-radius:50%;background:#5c6270;flex:none}
+#sheet-body:has(.sheet-search) .choice.free::before{background:#42c979}
+#sheet-body:has(.sheet-search) .choice.used{opacity:.62}
+#sheet-body:has(.sheet-search) .choice.used:hover{opacity:1}
+#sheet-body:has(.sheet-search) .choice.selected{opacity:1;border-color:#5b9cf0!important;background:rgba(91,156,240,.12)!important}
+#sheet-body:has(.sheet-search) .choice.selected::after{content:'✓ attuale';margin-left:8px;font-size:11px;font-weight:800;color:#8fbaf5}
+#sheet-body:has(.sheet-search) .choice.free:not(.selected){border-color:rgba(66,201,121,.28)!important}
+#sheet-body:has(.sheet-search) .sheet-remove{justify-content:center;color:#ff9ba2;border-style:dashed!important;background:#16191e!important;position:sticky;bottom:0;margin-top:12px!important}
+#sheet-body:has(.sheet-search) .sheet-remove::before,#sheet-body:has(.sheet-search) .trial-choice::before{display:none}
+#sheet-body:has(.sheet-search) .sheet-remove small{display:none}
+#sheet-body:has(.sheet-search) .sheet-empty{padding:12px 6px;color:#a9aeb8;font-size:13px}
+#sheet-body:has(.sheet-search) .choice-section-label{display:block;margin:16px 4px 6px;font-size:11px;font-weight:800;letter-spacing:.8px;color:#a9aeb8;text-transform:uppercase}
+#sheet-body:has(.sheet-search) .choice small,#sheet-body:has(.sheet-search) .choice.selected::after{white-space:nowrap}
+#sheet-body:has(.sheet-search) .choice strong{min-width:0}
+#sheet-body:has(.sheet-search) .sheet-remove{box-shadow:0 22px 0 0 #16191e,0 -10px 12px #16191e!important}
+#sheet-body:has(.sheet-search) [hidden]{display:none!important}
+#sheet-body:has(.sheet-search) .choice{flex-wrap:wrap;row-gap:4px}
+#sheet-body:has(.sheet-search) .choice strong{overflow-wrap:anywhere;flex:1 1 125px}
+#sheet-body:has(.sheet-search) .choice small{white-space:normal;overflow-wrap:anywhere;text-align:right}
+#sheet-body:has(.sheet-search) .choice.selected::before{background:#42c979}
+#sheet-body:has(.sheet-search) .sheet-search:focus{border-color:#5b9cf0}
+@media(max-width:600px){#sheet-body:has(.sheet-search) .sheet-search{font-size:16px}}

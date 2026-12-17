@@ -1,3 +1,7 @@
+DVS WORKSPACE — VERSIONE 26.7
+
+Nuovi selettori nelle Sale con ricerca. Nessuna migrazione dalla 26.3.
+
 DVS WORKSPACE — VERSIONE 26.3
 
 Esteso ai plugin mensili e annuali il rinnovo automatico di 30 giorni.
