@@ -1,13 +1,14 @@
-const CACHE='dvs-workspace-v26-3';
+const CACHE='dvs-workspace-v26-4';
 const ASSETS=[
   './',
   './index.html',
-  './js/zoom-guard.js?v=26-3',
-  './css/app.css?v=26-3',
-  './css/app-intro.css?v=26-3',
-  './js/app-intro.js?v=26-3',
-  './js/app.js?v=26-3',
-  './js/pdf-lib.min.js?v=26-3',
+  './js/zoom-guard.js?v=26-4',
+  './css/app.css?v=26-4',
+  './css/app-intro.css?v=26-4',
+  './css/app-refresh.css?v=26-4',
+  './js/app-intro.js?v=26-4',
+  './js/app.js?v=26-4',
+  './js/pdf-lib.min.js?v=26-4',
   './js/api.js',
   './js/compatibility.js',
   './js/config.js',
@@ -21,7 +22,7 @@ const ASSETS=[
   './assets/apple-touch-icon.png',
   './assets/workspace-icon-192.png',
   './assets/workspace-icon-512.png',
-  './manifest.webmanifest?v=26-3',
+  './manifest.webmanifest?v=26-4',
   './manifest.json'
 ];
 
